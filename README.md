@@ -29,6 +29,8 @@ NinjaOne pour les scripts administratifs.
 │   └── LastFireFirefoxversiontoFirefoxESR.ps1  # Migration Firefox stable → ESR
 ├── FirefoxESR                              # Doublon (sans extension) du script de migration ESR
 ├── Windows/
+│   ├── LocalAdmins.ps1                     # Inventaire des administrateurs locaux (lecture seule)
+│   ├── debloat.ps                          # Nettoyage des PC neufs Lenovo
 │   └── lockscreen_img                      # Déploiement d'un fond d'écran de verrouillage entreprise
 └── questionnaireAPIReturnResponse          # Notification interactive utilisateur avec retour vers une API
 ```
@@ -158,6 +160,34 @@ politique `PersonalizationCSP` n'est pas honorée par les éditions Home).
   pas chargé) : écrit dans `ContentDeliveryManager` les DWORD
   `RotatingLockScreenEnabled=0`, `RotatingLockScreenOverlayEnabled=0`, etc.
 - Exécute `gpupdate /force` et redémarre les services `Themes` et `UxSms`.
+
+### `Windows/LocalAdmins.ps1`
+
+**But** : savoir qui est administrateur local d'un poste, et repérer ce qui
+n'a rien à y faire.
+**Cible** : postes et serveurs Windows.
+**Contexte d'exécution** : SYSTEM. **Lecture seule** : rien n'est modifié.
+**Paramètres** (en tête de script) :
+- `$Attendus` : liste des comptes considérés comme normaux (nom court,
+  `DOMAINE\nom` ou SID). Vide = simple inventaire.
+- `$ChampNinja` : nom d'un champ personnalisé NinjaOne (texte) à remplir avec
+  le résumé. Vide = désactivé.
+
+**Effets** :
+- Retrouve le groupe Administrateurs par son SID (`S-1-5-32-544`), donc quelle
+  que soit la langue de Windows.
+- Liste chaque membre avec son type : compte local, compte de domaine, compte
+  Entra ID, groupe, compte Administrateur intégré (RID 500) ou SID orphelin
+  (compte supprimé dont le droit d'administration est resté).
+- Pour les comptes locaux : actif ou désactivé, date de dernière connexion.
+- Signale les SID orphelins, le compte intégré s'il est actif, et les membres
+  absents de `$Attendus`.
+- Passe par ADSI plutôt que `Get-LocalGroupMember`, qui échoue sur tout le
+  groupe dès qu'il contient un SID orphelin ou certains comptes Entra ID
+  (erreur 1789).
+- Code de sortie : `0` = liste obtenue, `1` = au moins un membre inattendu,
+  `2` = erreur. Une condition NinjaOne sur le code `1` suffit pour en faire
+  une alerte.
 
 ### `questionnaireAPIReturnResponse`
 
