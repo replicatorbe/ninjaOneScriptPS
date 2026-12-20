@@ -166,7 +166,10 @@ politique `PersonalizationCSP` n'est pas honorée par les éditions Home).
 **But** : savoir qui est administrateur local d'un poste, et repérer ce qui
 n'a rien à y faire.
 **Cible** : postes et serveurs Windows.
-**Contexte d'exécution** : SYSTEM. **Lecture seule** : rien n'est modifié.
+**Contexte d'exécution** : SYSTEM recommandé. En contexte utilisateur, la liste reste complète
+(lire le groupe ne demande aucun droit particulier), mais il n'y a pas de raison de le lancer ainsi.
+Le contexte réel (SYSTEM, utilisateur élevé ou non) est affiché en tête de sortie.
+**Lecture seule** : rien n'est modifié.
 **Paramètres** (en tête de script) :
 - `$Attendus` : liste des comptes considérés comme normaux (nom court,
   `DOMAINE\nom` ou SID). Vide = simple inventaire.

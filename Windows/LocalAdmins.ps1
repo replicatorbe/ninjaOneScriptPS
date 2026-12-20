@@ -2,6 +2,12 @@
   Liste des comptes administrateurs locaux d'un poste
   NinjaOne : PowerShell - Windows - Executer en tant que : Systeme - delai conseille : 2 min
 
+  Contexte d'execution :
+  - SYSTEME (recommande) : tout fonctionne, y compris le champ personnalise NinjaOne.
+  - UTILISATEUR CONNECTE : la liste reste complete (lire le groupe Administrateurs ne demande
+    aucun droit particulier), mais il n'y a aucune raison de le lancer ainsi.
+  Le contexte reel est affiche en tete de sortie, pour lever le doute a la lecture du resultat.
+
   LECTURE SEULE : le script ne modifie rien sur le poste.
 
   Ce qu'il fait :
@@ -51,6 +57,11 @@ function Get-MemberType([string]$Sid, [string]$Domaine, [string]$Classe, [string
 
 try {
     $ordi = $env:COMPUTERNAME
+
+    # Contexte reel d'execution (SYSTEME ou utilisateur, eleve ou non)
+    $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $eleve = ([Security.Principal.WindowsPrincipal]$id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    $contexte = if ($id.User.Value -eq 'S-1-5-18') { 'SYSTEME' } elseif ($eleve) { "utilisateur $($id.Name) (eleve)" } else { "utilisateur $($id.Name) (non eleve)" }
 
     # Nom localise du groupe Administrateurs, retrouve par son SID bien connu.
     $sidAdmins = New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-544')
@@ -111,6 +122,7 @@ try {
     $resultats = @($resultats | Sort-Object Type, Membre)
 
     Write-Output "Administrateurs locaux de $ordi (groupe '$nomGroupe') : $($resultats.Count) membre(s)"
+    Write-Output "Contexte d'execution : $contexte"
     Write-Output ''
     $resultats | Format-Table Membre, Type, Etat, @{n='Derniere connexion';e={$_.Derniere}}, SID -AutoSize | Out-String -Width 200 | Write-Output
 
